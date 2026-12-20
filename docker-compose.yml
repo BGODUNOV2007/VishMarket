@@ -1,0 +1,67 @@
+name: vyshmarket
+
+x-api: &api
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2)"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+services:
+  nats:
+    image: nats:2.10.27-alpine
+    command: ["-js", "-sd", "/data"]
+    volumes:
+      - jetstream:/data
+    restart: unless-stopped
+
+  orders:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: orders
+    command: ["python", "-m", "uvicorn", "orders.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      NATS_URL: nats://nats:4222
+    depends_on: [nats]
+    volumes:
+      - orders_data:/data
+
+  payments:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: payments
+    command: ["python", "-m", "uvicorn", "payments.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      NATS_URL: nats://nats:4222
+    depends_on: [nats]
+    volumes:
+      - payments_data:/data
+
+  gateway:
+    <<: *api
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    command: ["python", "-m", "uvicorn", "gateway.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      ORDERS_URL: http://orders:8000
+      PAYMENTS_URL: http://payments:8000
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      orders:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+
+volumes:
+  jetstream:
+  orders_data:
+  payments_data:
+
