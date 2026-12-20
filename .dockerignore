@@ -1,0 +1,12 @@
+**
+!common/
+!common/**
+!orders/
+!orders/**
+!payments/
+!payments/**
+!gateway/
+!gateway/**
+!requirements.txt
+**/__pycache__/
+**/*.pyc

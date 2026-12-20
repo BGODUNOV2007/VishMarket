@@ -1,0 +1,10 @@
+.venv/
+.tools/
+data/
+.env
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
